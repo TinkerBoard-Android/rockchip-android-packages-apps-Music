@@ -18,9 +18,12 @@ package com.android.music;
 
 import android.app.Activity;
 import android.content.ContentResolver;
+import android.content.ContentUris;
 import android.content.ContentValues;
 import android.database.Cursor;
 import android.media.AudioManager;
+import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
 import android.provider.MediaStore;
 import android.text.Editable;
@@ -165,15 +168,31 @@ public class RenamePlaylist extends Activity {
                 ContentResolver resolver = getContentResolver();
                 ContentValues values = new ContentValues(1);
                 values.put(MediaStore.Audio.Playlists.NAME, name);
-                resolver.update(MediaStore.Audio.Playlists.EXTERNAL_CONTENT_URI, values,
-                        MediaStore.Audio.Playlists._ID + "=?",
-                        new String[] {Long.valueOf(mRenameId).toString()});
+                try {
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                        // Android Q 及以上通过单条 Uri 更新
+                        Uri playlistUri = ContentUris.withAppendedId(
+                                MediaStore.Audio.Playlists.EXTERNAL_CONTENT_URI,
+                                mRenameId
+                        );
+                        resolver.update(playlistUri, values, null, null);
+                    } else {
+                        // Q 以下版本仍然用 selection
+                        resolver.update(
+                                MediaStore.Audio.Playlists.EXTERNAL_CONTENT_URI,
+                                values,
+                                MediaStore.Audio.Playlists._ID + "=?",
+                                new String[]{String.valueOf(mRenameId)}
+                        );
+                    }
 
-                setResult(RESULT_OK);
-                Toast.makeText(RenamePlaylist.this, R.string.playlist_renamed_message,
-                             Toast.LENGTH_SHORT)
-                        .show();
-                finish();
+                    setResult(RESULT_OK);
+                    Toast.makeText(RenamePlaylist.this, R.string.playlist_renamed_message,
+                            Toast.LENGTH_SHORT).show();
+                    finish();
+                } catch (Exception e) {
+                    e.printStackTrace();
+                }
             }
         }
     };
