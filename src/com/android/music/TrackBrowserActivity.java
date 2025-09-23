@@ -1326,6 +1326,32 @@ public class TrackBrowserActivity extends ListActivity
 
             public Cursor doQuery(Uri uri, String[] projection, String selection,
                     String[] selectionArgs, String orderBy, boolean async) {
+
+                String finalSelection = null;
+                String mimeField = MediaStore.Audio.Media.MIME_TYPE;
+                String exclude = "(" + mimeField + " LIKE ? OR " + mimeField + " LIKE ?)";
+                String filter = "NOT " + exclude;
+
+                if (finalSelection == null || finalSelection.trim().length() == 0) {
+                    finalSelection = filter;
+                } else {
+                    finalSelection = "(" + finalSelection + ") AND " + filter;
+                }
+
+                String[] mimeFilters = new String[] {
+                        "%aac%",
+                        "audio/mp4a%"
+                };
+
+                String[] finalSelectionArgs;
+                if (selectionArgs == null) {
+                    finalSelectionArgs = mimeFilters;
+                } else {
+                    finalSelectionArgs = new String[selectionArgs.length + mimeFilters.length];
+                    System.arraycopy(selectionArgs, 0, finalSelectionArgs, 0, selectionArgs.length);
+                    System.arraycopy(mimeFilters, 0, finalSelectionArgs, selectionArgs.length, mimeFilters.length);
+                }
+
                 if (async) {
                     // Get 100 results first, which is enough to allow the user to start scrolling,
                     // while still being very fast.
@@ -1333,15 +1359,15 @@ public class TrackBrowserActivity extends ListActivity
                     QueryArgs args = new QueryArgs();
                     args.uri = uri;
                     args.projection = projection;
-                    args.selection = selection;
-                    args.selectionArgs = selectionArgs;
+                    args.selection = finalSelection;
+                    args.selectionArgs = finalSelectionArgs;
                     args.orderBy = orderBy;
 
-                    startQuery(0, args, limituri, projection, selection, selectionArgs, orderBy);
+                    startQuery(0, args, limituri, projection, finalSelection, finalSelectionArgs, orderBy);
                     return null;
                 }
                 return MusicUtils.query(
-                        mActivity, uri, projection, selection, selectionArgs, orderBy);
+                        mActivity, uri, projection, finalSelection, finalSelectionArgs, orderBy);
             }
 
             @Override
